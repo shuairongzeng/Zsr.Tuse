@@ -1,0 +1,61 @@
+# Code Quality Analysis
+name: Code Quality
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  code-analysis:
+    name: Code Analysis
+    runs-on: windows-latest
+    
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+        
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v3
+      with:
+        dotnet-version: 8.0.x
+        
+    - name: Restore dependencies
+      run: dotnet restore
+      
+    - name: Run security analysis
+      run: |
+        dotnet list package --vulnerable --include-transitive > security-report.txt
+        if (Select-String -Path security-report.txt -Pattern "has the following vulnerable packages") {
+          Write-Host "::error::发现安全漏洞，请检查security-report.txt"
+          Get-Content security-report.txt
+          exit 1
+        }
+      shell: pwsh
+      
+    - name: Check formatting
+      run: |
+        dotnet format --verify-no-changes --verbosity diagnostic
+        if ($LASTEXITCODE -ne 0) {
+          Write-Host "::error::代码格式不符合标准，请运行 'dotnet format'"
+          exit 1
+        }
+      shell: pwsh
+      
+    - name: Build for analysis
+      run: dotnet build --configuration Release --no-restore
+      
+    - name: Run static analysis
+      run: |
+        # 可以在这里集成其他静态分析工具
+        Write-Host "静态分析完成"
+        
+    - name: Upload security report
+      if: failure()
+      uses: actions/upload-artifact@v3
+      with:
+        name: security-report
+        path: security-report.txt

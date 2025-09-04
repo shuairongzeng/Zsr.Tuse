@@ -1,0 +1,163 @@
+<UserControl x:Class="Zsr.Tuse.UI.Controls.TextSearchControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    
+    <ScrollViewer>
+        <StackPanel Margin="20">
+            <!-- 搜索文本 -->
+            <GroupBox Header="搜索文本" Margin="0,0,0,20">
+                <TextBox x:Name="SearchTextBox" 
+                         Text="{Binding SearchText}" 
+                         FontSize="16"
+                         Height="40"/>
+            </GroupBox>
+            
+            <!-- 字库设置 -->
+            <GroupBox Header="字库设置" Margin="0,0,0,20">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                        <TextBox x:Name="FontPathTextBox" 
+                                 Text="{Binding FontPath}" 
+                                 Width="300" 
+                                 Margin="0,0,10,0"/>
+                        <Button x:Name="BrowseFontButton" 
+                                Content="浏览字库..." 
+                                Command="{Binding BrowseFontCommand}"/>
+                    </StackPanel>
+                    <TextBlock Text="支持JSON格式的字库文件" 
+                               Foreground="Gray" 
+                               FontSize="12"/>
+                </StackPanel>
+            </GroupBox>
+            
+            <!-- 搜索区域 -->
+            <GroupBox Header="搜索区域" Margin="0,0,0,20">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="80"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="80"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="80"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="80"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    
+                    <TextBlock Grid.Row="0" Grid.Column="0" Text="X:" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                    <TextBox Grid.Row="0" Grid.Column="1" x:Name="XTextBox" Text="{Binding SearchArea.X}" Margin="0,0,10,0"/>
+                    
+                    <TextBlock Grid.Row="0" Grid.Column="2" Text="Y:" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                    <TextBox Grid.Row="0" Grid.Column="3" x:Name="YTextBox" Text="{Binding SearchArea.Y}" Margin="0,0,10,0"/>
+                    
+                    <TextBlock Grid.Row="0" Grid.Column="4" Text="宽度:" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                    <TextBox Grid.Row="0" Grid.Column="5" x:Name="WidthTextBox" Text="{Binding SearchArea.Width}" Margin="0,0,10,0"/>
+                    
+                    <TextBlock Grid.Row="0" Grid.Column="6" Text="高度:" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                    <TextBox Grid.Row="0" Grid.Column="7" x:Name="HeightTextBox" Text="{Binding SearchArea.Height}" Margin="0,0,10,0"/>
+                    
+                    <Button Grid.Row="0" Grid.Column="8" x:Name="SelectAreaButton" 
+                            Content="选择区域" 
+                            Command="{Binding SelectAreaCommand}"
+                            HorizontalAlignment="Left"/>
+                    
+                    <CheckBox Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="4" 
+                              Content="全屏搜索" 
+                              IsChecked="{Binding IsFullScreenSearch}"
+                              Margin="0,10,0,0"/>
+                </Grid>
+            </GroupBox>
+            
+            <!-- 搜索配置 -->
+            <GroupBox Header="搜索配置" Margin="0,0,0,20">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                        <TextBlock Text="相似度阈值:" VerticalAlignment="Center" Width="100"/>
+                        <Slider x:Name="SimilaritySlider" 
+                                Value="{Binding SimilarityThreshold}" 
+                                Minimum="0.5" Maximum="1.0" 
+                                TickFrequency="0.1" 
+                                Width="200" 
+                                Margin="0,0,10,0"/>
+                        <TextBlock Text="{Binding SimilarityThreshold, StringFormat=P1}" 
+                                   VerticalAlignment="Center" 
+                                   Width="50"/>
+                    </StackPanel>
+                    
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                        <TextBlock Text="目标颜色:" VerticalAlignment="Center" Width="100"/>
+                        <TextBox x:Name="ColorTextBox" 
+                                 Text="{Binding TargetColor}" 
+                                 Width="150" 
+                                 Margin="0,0,10,0"/>
+                        <Button Content="取色" 
+                                Command="{Binding PickColorCommand}"/>
+                    </StackPanel>
+                    
+                    <CheckBox Content="显示调试信息" 
+                              IsChecked="{Binding ShowDebugInfo}" 
+                              Margin="0,5,0,0"/>
+                </StackPanel>
+            </GroupBox>
+            
+            <!-- 操作按钮 -->
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,20">
+                <Button x:Name="SearchButton" 
+                        Content="开始搜索" 
+                        Command="{Binding StartSearchCommand}"
+                        Margin="0,0,10,0" Padding="15,5"/>
+                <Button Content="停止搜索" 
+                        Command="{Binding StopSearchCommand}"
+                        IsEnabled="{Binding IsSearching}"
+                        Margin="0,0,10,0" Padding="15,5"/>
+                <Button Content="清除结果" 
+                        Command="{Binding ClearResultsCommand}"
+                        Padding="15,5"/>
+            </StackPanel>
+            
+            <!-- 进度指示 -->
+            <ProgressBar IsIndeterminate="{Binding IsSearching}" 
+                         Margin="0,0,0,20">
+                <ProgressBar.Style>
+                    <Style TargetType="ProgressBar">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsSearching}" Value="True">
+                                <Setter Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </ProgressBar.Style>
+            </ProgressBar>
+            
+            <!-- 搜索结果 -->
+            <GroupBox Header="搜索结果">
+                <ListView x:Name="ResultsListView" 
+                          ItemsSource="{Binding SearchResults}"
+                          Height="200">
+                    <ListView.View>
+                        <GridView>
+                            <GridViewColumn Header="匹配文本" 
+                                            DisplayMemberBinding="{Binding MatchedText}" 
+                                            Width="100"/>
+                            <GridViewColumn Header="位置" 
+                                            DisplayMemberBinding="{Binding Position}" 
+                                            Width="120"/>
+                            <GridViewColumn Header="相似度" 
+                                            DisplayMemberBinding="{Binding Similarity, StringFormat=P2}" 
+                                            Width="80"/>
+                            <GridViewColumn Header="耗时(ms)" 
+                                            DisplayMemberBinding="{Binding ElapsedMs}" 
+                                            Width="80"/>
+                        </GridView>
+                    </ListView.View>
+                </ListView>
+            </GroupBox>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

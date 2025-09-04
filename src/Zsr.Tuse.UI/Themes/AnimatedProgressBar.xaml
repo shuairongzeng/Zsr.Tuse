@@ -1,0 +1,174 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:controls="clr-namespace:Zsr.Tuse.UI.Controls"
+                    xmlns:converters="clr-namespace:Zsr.Tuse.UI.Converters">
+
+    <!-- AnimatedProgressBar 默认样式 -->
+    <Style TargetType="{x:Type controls:AnimatedProgressBar}">
+        <Setter Property="Height" Value="24"/>
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}"/>
+        <Setter Property="Background" Value="{DynamicResource BackgroundBrush}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type controls:AnimatedProgressBar}">
+                    <Grid>
+                        <!-- 线性进度条 -->
+                        <Border x:Name="PART_ProgressTrack" 
+                                Background="{TemplateBinding BackgroundBrush}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="12">
+                            <Rectangle x:Name="PART_ProgressIndicator"
+                                      Fill="{TemplateBinding ProgressBrush}"
+                                      HorizontalAlignment="Left"
+                                      RadiusX="12"
+                                      RadiusY="12"/>
+                        </Border>
+
+                        <!-- 圆形进度条 -->
+                        <Ellipse x:Name="PART_CircularProgress"
+                                Stroke="{TemplateBinding ProgressBrush}"
+                                StrokeThickness="4"
+                                Fill="Transparent"
+                                Visibility="Collapsed"
+                                StrokeDashArray="100 100"
+                                StrokeDashOffset="0">
+                            <Ellipse.RenderTransform>
+                                <RotateTransform Angle="-90" CenterX="12" CenterY="12"/>
+                            </Ellipse.RenderTransform>
+                        </Ellipse>
+
+                        <!-- 分段进度条 -->
+                        <Canvas x:Name="PART_SegmentedProgress"
+                               Visibility="Collapsed"/>
+
+                        <!-- 状态文本 -->
+                        <TextBlock x:Name="PART_StatusText"
+                                  Text="{TemplateBinding StatusText}"
+                                  HorizontalAlignment="Center"
+                                  VerticalAlignment="Center"
+                                  FontSize="12"
+                                  Foreground="{TemplateBinding Foreground}"
+                                  Visibility="{TemplateBinding ShowStatusText, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+
+                        <!-- 可视状态 -->
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualState x:Name="Determinate"/>
+                                <VisualState x:Name="Indeterminate">
+                                    <Storyboard>
+                                        <DoubleAnimationUsingKeyFrames Storyboard.TargetName="PART_ProgressIndicator"
+                                                                      Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)"
+                                                                      RepeatBehavior="Forever">
+                                            <SplineDoubleKeyFrame KeyTime="0" Value="-100"/>
+                                            <SplineDoubleKeyFrame KeyTime="0:0:1" Value="100"/>
+                                            <SplineDoubleKeyFrame KeyTime="0:0:2" Value="-100"/>
+                                        </DoubleAnimationUsingKeyFrames>
+                                    </Storyboard>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- 紧凑样式 -->
+    <Style x:Key="CompactProgressBarStyle" TargetType="{x:Type controls:AnimatedProgressBar}" BasedOn="{StaticResource {x:Type controls:AnimatedProgressBar}}">
+        <Setter Property="Height" Value="8"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type controls:AnimatedProgressBar}">
+                    <Border Background="{TemplateBinding BackgroundBrush}"
+                            CornerRadius="4">
+                        <Rectangle x:Name="PART_ProgressIndicator"
+                                  Fill="{TemplateBinding ProgressBrush}"
+                                  HorizontalAlignment="Left"
+                                  RadiusX="4"
+                                  RadiusY="4"/>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- 圆形进度条样式 -->
+    <Style x:Key="CircularProgressBarStyle" TargetType="{x:Type controls:AnimatedProgressBar}">
+        <Setter Property="Width" Value="50"/>
+        <Setter Property="Height" Value="50"/>
+        <Setter Property="ProgressStyle" Value="Circular"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type controls:AnimatedProgressBar}">
+                    <Grid>
+                        <!-- 背景圆环 -->
+                        <Ellipse Stroke="{TemplateBinding BackgroundBrush}"
+                                StrokeThickness="4"
+                                Fill="Transparent"/>
+                        
+                        <!-- 进度圆环 -->
+                        <Ellipse x:Name="PART_CircularProgress"
+                                Stroke="{TemplateBinding ProgressBrush}"
+                                StrokeThickness="4"
+                                Fill="Transparent"/>
+
+                        <!-- 中心文本 -->
+                        <TextBlock Text="0%"
+                                  HorizontalAlignment="Center"
+                                  VerticalAlignment="Center"
+                                  FontSize="12"
+                                  FontWeight="Bold"
+                                  Foreground="{TemplateBinding Foreground}"/>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Material Design 样式 -->
+    <Style x:Key="MaterialProgressBarStyle" TargetType="{x:Type controls:AnimatedProgressBar}">
+        <Setter Property="Height" Value="4"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="ProgressBrush" Value="#2196F3"/>
+        <Setter Property="BackgroundBrush" Value="#E0E0E0"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type controls:AnimatedProgressBar}">
+                    <Border Background="{TemplateBinding BackgroundBrush}"
+                            CornerRadius="2">
+                        <Rectangle x:Name="PART_ProgressIndicator"
+                                  Fill="{TemplateBinding ProgressBrush}"
+                                  HorizontalAlignment="Left"
+                                  RadiusX="2"
+                                  RadiusY="2">
+                            <Rectangle.Effect>
+                                <DropShadowEffect Color="#2196F3" 
+                                                ShadowDepth="0" 
+                                                BlurRadius="4" 
+                                                Opacity="0.6"/>
+                            </Rectangle.Effect>
+                        </Rectangle>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- 分段进度条样式 -->
+    <Style x:Key="SegmentedProgressBarStyle" TargetType="{x:Type controls:AnimatedProgressBar}">
+        <Setter Property="Height" Value="20"/>
+        <Setter Property="ProgressStyle" Value="Segmented"/>
+        <Setter Property="ProgressSteps" Value="10"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type controls:AnimatedProgressBar}">
+                    <Canvas x:Name="PART_SegmentedProgress"/>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+</ResourceDictionary>

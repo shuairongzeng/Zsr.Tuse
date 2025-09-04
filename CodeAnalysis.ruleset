@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RuleSet Name="Zsr.Tuse Custom Rules" Description="Custom code analysis rules for Zsr.Tuse project" ToolsVersion="16.0">
+  <Rules AnalyzerId="Microsoft.CodeAnalysis" RuleNamespace="Microsoft.CodeAnalysis">
+    <!-- 禁用CA0055平台识别错误 -->
+    <Rule Id="CA0055" Action="None" />
+  </Rules>
+  
+  <Rules AnalyzerId="Microsoft.CodeAnalysis.CSharp" RuleNamespace="Microsoft.CodeAnalysis.CSharp">
+    <!-- 禁用CA0055平台识别错误 -->
+    <Rule Id="CA0055" Action="None" />
+  </Rules>
+  
+  <Rules AnalyzerId="Microsoft.CodeAnalysis.NetAnalyzers" RuleNamespace="Microsoft.CodeAnalysis.NetAnalyzers">
+    <!-- 将其他警告设为建议而非错误 -->
+    <Rule Id="CA1032" Action="Info" />
+    <Rule Id="CA1707" Action="Info" />
+    <Rule Id="CA1848" Action="Info" />
+    <Rule Id="CA1416" Action="Info" />
+    <Rule Id="CA2000" Action="Info" />
+    <Rule Id="CA1805" Action="Info" />
+  </Rules>
+</RuleSet>

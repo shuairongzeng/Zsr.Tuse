@@ -1,0 +1,84 @@
+<UserControl x:Class="Zsr.Tuse.UI.Controls.ScreenCaptureControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    
+    <ScrollViewer>
+        <StackPanel Margin="20">
+            <!-- 截图模式选择 -->
+            <GroupBox Header="截图模式" Margin="0,0,0,20">
+                <StackPanel Orientation="Horizontal">
+                    <RadioButton x:Name="FullScreenRadio" 
+                                 Content="全屏截图 (F1)" 
+                                 IsChecked="True"
+                                 Margin="0,0,20,0"/>
+                    <RadioButton x:Name="RegionRadio" 
+                                 Content="区域截图 (F2)" 
+                                 Margin="0,0,20,0"/>
+                    <RadioButton x:Name="WindowRadio" 
+                                 Content="当前窗口 (F3)"/>
+                </StackPanel>
+            </GroupBox>
+            
+            <!-- 显示器选择 -->
+            <GroupBox Header="显示器选择" Margin="0,0,0,20">
+                <StackPanel Orientation="Horizontal">
+                    <ComboBox ItemsSource="{Binding AvailableDisplays}"
+                              SelectedItem="{Binding SelectedDisplay}"
+                              Width="200"/>
+                    <Button Content="刷新显示器列表" 
+                            Command="{Binding RefreshDisplaysCommand}"
+                            Margin="10,0,0,0"/>
+                </StackPanel>
+            </GroupBox>
+            
+            <!-- 延迟设置 -->
+            <GroupBox Header="延迟设置" Margin="0,0,0,20">
+                <StackPanel Orientation="Horizontal">
+                    <TextBox x:Name="DelayTextBox" Text="{Binding DelaySeconds}" Width="50"/>
+                    <TextBlock Text="秒后开始截图" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                </StackPanel>
+            </GroupBox>
+            
+            <!-- 截图预览区域 -->
+            <GroupBox Header="截图预览" Margin="0,0,0,20">
+                <Border Height="200" Background="LightGray">
+                    <Image x:Name="PreviewImage" Source="{Binding PreviewImage}" 
+                           Stretch="Uniform"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center"/>
+                </Border>
+            </GroupBox>
+            
+            <!-- 操作按钮 -->
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                <Button x:Name="StartCaptureButton" Content="开始截图" 
+                        Command="{Binding StartCaptureCommand}"
+                        Margin="0,0,10,0" Padding="15,5"/>
+                <Button Content="保存图片" 
+                        Command="{Binding SaveImageCommand}"
+                        Margin="0,0,10,0" Padding="15,5"/>
+                <Button Content="复制到剪贴板" 
+                        Command="{Binding CopyToClipboardCommand}"
+                        Margin="0,0,10,0" Padding="15,5"/>
+                <Button Content="清除" 
+                        Command="{Binding ClearCommand}"
+                        Padding="15,5"/>
+            </StackPanel>
+            
+            <!-- 进度指示 -->
+            <ProgressBar IsIndeterminate="{Binding IsCapturing}" 
+                         Margin="0,20,0,0">
+                <ProgressBar.Style>
+                    <Style TargetType="ProgressBar">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsCapturing}" Value="True">
+                                <Setter Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </ProgressBar.Style>
+            </ProgressBar>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

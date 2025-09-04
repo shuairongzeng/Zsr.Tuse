@@ -1,0 +1,35 @@
+<Project>
+  <PropertyGroup>
+    <!-- 代码分析配置 -->
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <AnalysisLevel>latest</AnalysisLevel>
+    <AnalysisMode>Default</AnalysisMode>
+    
+    <!-- 禁用有问题的CA0055规则 -->
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);CA0055</WarningsNotAsErrors>
+    
+    <!-- 通用属性 -->
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    
+    <!-- 禁用一些不重要的警告以减少噪音 -->
+    <NoWarn>$(NoWarn);CA0055</NoWarn>
+    
+    <!-- 代码分析特殊配置 -->
+    <RunAnalyzersDuringBuild>true</RunAnalyzersDuringBuild>
+    <RunCodeAnalysis>false</RunCodeAnalysis>
+    <CodeAnalysisRuleSet>$(MSBuildThisFileDirectory)CodeAnalysis.ruleset</CodeAnalysisRuleSet>
+  </PropertyGroup>
+
+  <!-- 针对Windows平台项目的特殊配置 -->
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net8.0-windows'">
+    <UseWindowsForms>true</UseWindowsForms>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+
+  <!-- 代码分析包引用 -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.Analyzers" Version="3.3.4" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

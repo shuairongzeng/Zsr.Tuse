@@ -1,0 +1,34 @@
+# EditorConfig is awesome: https://EditorConfig.org
+
+# top-most EditorConfig file
+root = true
+
+[*]
+indent_style = space
+indent_size = 4
+end_of_line = crlf
+charset = utf-8
+trim_trailing_whitespace = true
+insert_final_newline = true
+
+[*.{cs,vb}]
+# CA0055: 未能识别平台 - 禁用此规则，因为项目混合使用 net8.0 和 net8.0-windows
+dotnet_diagnostic.CA0055.severity = none
+dotnet_analyzer_diagnostic.CA0055.severity = none
+
+# 其他常见的代码分析规则配置
+dotnet_diagnostic.CA1032.severity = suggestion
+dotnet_diagnostic.CA1707.severity = suggestion
+dotnet_diagnostic.CA1848.severity = suggestion
+dotnet_diagnostic.CA1416.severity = suggestion
+dotnet_diagnostic.CA2000.severity = suggestion
+dotnet_diagnostic.CA1805.severity = suggestion
+
+[*.{xml,config,*proj,nuspec,props,resx,targets,yml,yaml}]
+indent_size = 2
+
+[*.json]
+indent_size = 2
+
+[*.{ps1,sh}]
+indent_size = 2

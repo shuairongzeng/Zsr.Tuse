@@ -1,0 +1,50 @@
+# Performance Tests
+name: Performance Tests
+
+on:
+  push:
+    branches: [ main ]
+  schedule:
+    - cron: '0 2 * * 1' # 每周一凌晨2点
+  workflow_dispatch:
+
+jobs:
+  performance-tests:
+    name: Performance Benchmarks
+    runs-on: windows-latest
+    
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+      
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v3
+      with:
+        dotnet-version: 8.0.x
+        
+    - name: Restore and build
+      run: |
+        dotnet restore
+        dotnet build --configuration Release --no-restore
+        
+    - name: Run performance tests
+      run: |
+        dotnet test --configuration Release --no-build \
+          --filter "Category=Performance" \
+          --logger "trx;LogFileName=performance-tests.trx" \
+          --results-directory TestResults
+      continue-on-error: true
+      
+    - name: Generate performance report
+      run: |
+        if (Test-Path "TestResults") {
+          Write-Host "性能测试完成，结果已保存"
+          # 这里可以添加性能报告生成逻辑
+        }
+      shell: pwsh
+      
+    - name: Upload performance results
+      uses: actions/upload-artifact@v3
+      with:
+        name: performance-results
+        path: TestResults/

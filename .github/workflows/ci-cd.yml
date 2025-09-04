@@ -1,0 +1,171 @@
+# Zsr.Tuse CI/CD Pipeline
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main, develop ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+env:
+  DOTNET_VERSION: 8.0.x
+  BUILD_CONFIGURATION: Release
+  SOLUTION_FILE: Zsr.Tuse.sln
+
+jobs:
+  # 构建和测试作业
+  build-and-test:
+    name: Build and Test
+    runs-on: windows-latest
+    
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 0 # 完整历史记录用于GitVersion
+        
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v3
+      with:
+        dotnet-version: ${{ env.DOTNET_VERSION }}
+        
+    - name: Cache NuGet packages
+      uses: actions/cache@v3
+      with:
+        path: ~/.nuget/packages
+        key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj') }}
+        restore-keys: |
+          ${{ runner.os }}-nuget-
+          
+    - name: Restore dependencies
+      run: dotnet restore ${{ env.SOLUTION_FILE }}
+      
+    - name: Build solution
+      run: dotnet build ${{ env.SOLUTION_FILE }} --no-restore --configuration ${{ env.BUILD_CONFIGURATION }}
+      
+    - name: Run unit tests
+      run: |
+        dotnet test ${{ env.SOLUTION_FILE }} --no-build --configuration ${{ env.BUILD_CONFIGURATION }} \
+          --filter "Category!=Integration&Category!=E2E&Category!=Performance" \
+          --collect:"XPlat Code Coverage" \
+          --logger "trx;LogFileName=unit-tests.trx" \
+          --results-directory TestResults/UnitTests
+          
+    - name: Run integration tests
+      run: |
+        dotnet test ${{ env.SOLUTION_FILE }} --no-build --configuration ${{ env.BUILD_CONFIGURATION }} \
+          --filter "Category=Integration" \
+          --logger "trx;LogFileName=integration-tests.trx" \
+          --results-directory TestResults/IntegrationTests
+      continue-on-error: true
+      
+    - name: Generate coverage report
+      run: |
+        dotnet tool install -g dotnet-reportgenerator-globaltool
+        reportgenerator \
+          "-reports:TestResults/**/coverage.cobertura.xml" \
+          "-targetdir:coverage" \
+          "-reporttypes:Html;Cobertura;JsonSummary"
+          
+    - name: Upload coverage reports
+      uses: codecov/codecov-action@v3
+      with:
+        files: coverage/Cobertura.xml
+        fail_ci_if_error: false
+        
+    - name: Publish test results
+      uses: dorny/test-reporter@v1
+      if: always()
+      with:
+        name: Test Results
+        path: TestResults/**/*.trx
+        reporter: dotnet-trx
+        
+    - name: Upload build artifacts
+      uses: actions/upload-artifact@v3
+      with:
+        name: build-artifacts
+        path: |
+          **/bin/${{ env.BUILD_CONFIGURATION }}/**
+          coverage/
+          TestResults/
+          
+  # 质量门禁作业
+  quality-gate:
+    name: Quality Gate
+    needs: build-and-test
+    runs-on: windows-latest
+    if: always()
+    
+    steps:
+    - name: Download artifacts
+      uses: actions/download-artifact@v3
+      with:
+        name: build-artifacts
+        
+    - name: Check coverage threshold
+      run: |
+        if (Test-Path "coverage/JsonSummary.json") {
+          $coverage = Get-Content "coverage/JsonSummary.json" | ConvertFrom-Json
+          $lineRate = $coverage.summary.linecoverage
+          $branchRate = $coverage.summary.branchcoverage
+          
+          Write-Host "代码覆盖率 - 行覆盖: $lineRate%, 分支覆盖: $branchRate%"
+          
+          if ($lineRate -lt 80) {
+            Write-Host "::error::行覆盖率 $lineRate% 低于80%的要求" 
+            exit 1
+          }
+          
+          if ($branchRate -lt 70) {
+            Write-Host "::warning::分支覆盖率 $branchRate% 低于70%的建议值"
+          }
+          
+          Write-Host "::notice::质量门禁检查通过"
+        }
+      shell: pwsh
+      
+  # 发布作业
+  publish:
+    name: Publish Applications
+    needs: [build-and-test, quality-gate]
+    runs-on: windows-latest
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    
+    strategy:
+      matrix:
+        project: 
+          - { name: 'CLI', path: 'Zsr.Tuse/Zsr.Tuse.csproj', runtime: 'win-x64' }
+          - { name: 'GUI', path: 'Zsr.TuseApp/Zsr.TuseApp.csproj', runtime: 'win-x64' }
+          
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v4
+      
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v3
+      with:
+        dotnet-version: ${{ env.DOTNET_VERSION }}
+        
+    - name: Publish ${{ matrix.project.name }}
+      run: |
+        dotnet publish ${{ matrix.project.path }} \
+          --configuration ${{ env.BUILD_CONFIGURATION }} \
+          --runtime ${{ matrix.project.runtime }} \
+          --self-contained true \
+          --output "publish/${{ matrix.project.name }}"
+          
+    - name: Create deployment package
+      run: |
+        $packageName = "Zsr.Tuse.${{ matrix.project.name }}-${{ github.sha }}.zip"
+        Compress-Archive -Path "publish/${{ matrix.project.name }}/*" -DestinationPath $packageName
+        Write-Host "Created package: $packageName"
+      shell: pwsh
+      
+    - name: Upload deployment package
+      uses: actions/upload-artifact@v3
+      with:
+        name: deployment-${{ matrix.project.name }}
+        path: "*.zip"

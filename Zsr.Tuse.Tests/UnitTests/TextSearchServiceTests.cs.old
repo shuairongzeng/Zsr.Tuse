@@ -1,0 +1,274 @@
+using Xunit;
+using Moq;
+using FluentAssertions;
+using OpenCvSharp;
+using Zsr.Tuse.Core.Interfaces;
+using Zsr.Tuse.Services;
+using Zsr.Tuse.Tests.Helpers;
+
+namespace Zsr.Tuse.Tests.UnitTests;
+
+/// <summary>
+/// TextSearchService的单元测试
+/// 按照TDD红-绿-重构循环进行开发
+/// </summary>
+public class TextSearchServiceTests : IDisposable
+{
+    private readonly Mock<IScreenCapture> _mockScreenCapture;
+    private readonly Mock<IImageProcessor> _mockImageProcessor;
+    private readonly Mock<IFontRepository> _mockFontRepository;
+    private readonly TextSearchService _service;
+    private readonly Dictionary<char, Mat> _mockFontLibrary;
+
+    public TextSearchServiceTests()
+    {
+        _mockScreenCapture = new Mock<IScreenCapture>();
+        _mockImageProcessor = new Mock<IImageProcessor>();
+        _mockFontRepository = new Mock<IFontRepository>();
+        
+        _mockFontLibrary = new Dictionary<char, Mat>
+        {
+            ['0'] = new Mat(16, 12, MatType.CV_8UC1),
+            ['1'] = new Mat(16, 12, MatType.CV_8UC1),
+            ['2'] = new Mat(16, 12, MatType.CV_8UC1)
+        };
+
+        _service = new TextSearchService(_mockScreenCapture.Object, 
+            _mockImageProcessor.Object, _mockFontRepository.Object);
+    }
+
+    [Fact]
+    public async Task FindTextAsync_SingleCharacter_ReturnsCorrectPosition()
+    {
+        // Arrange
+        int x = 100, y = 200, width = 800, height = 600;
+        string searchText = "1";
+        string colorFormat = "ffffff-000000";
+        double similarity = 0.9;
+
+        var capturedScreen = new Mat(height, width, MatType.CV_8UC3);
+        var processedImage = new Mat(height, width, MatType.CV_8UC1);
+        var templateMatchPoint = new Point(50, 50); // 在截图区域内的相对坐标
+        var expectedPoint = new Point(x + templateMatchPoint.X, y + templateMatchPoint.Y); // 转换为绝对坐标
+
+        _mockScreenCapture
+            .Setup(s => s.CaptureRegion(x, y, width, height))
+            .Returns(capturedScreen);
+
+        _mockImageProcessor
+            .Setup(x => x.BinarizeByColor(It.IsAny<Mat>(), colorFormat))
+            .Returns(processedImage);
+
+        _mockFontRepository
+            .Setup(x => x.LoadFontAsync("test.json"))
+            .ReturnsAsync(_mockFontLibrary);
+
+        await _service.LoadFontAsync("test.json");
+
+        _mockImageProcessor
+            .Setup(x => x.FindTemplate(processedImage, _mockFontLibrary['1'], similarity))
+            .Returns(templateMatchPoint);
+
+        // Act
+        var result = await _service.FindTextAsync(x, y, width, height, searchText, colorFormat, similarity);
+
+        // Assert
+        result.Should().NotBeNull();
+        result.X.Should().Be(expectedPoint.X);
+        result.Y.Should().Be(expectedPoint.Y);
+        result.IsFound.Should().BeTrue();
+
+        _mockScreenCapture.Verify(s => s.CaptureRegion(x, y, width, height), Times.Once);
+        _mockImageProcessor.Verify(i => i.BinarizeByColor(It.IsAny<Mat>(), colorFormat), Times.Once);
+    }
+
+    [Fact]
+    public async Task FindTextAsync_MultipleCharacters_ReturnsCorrectPosition()
+    {
+        // Arrange
+        int x = 0, y = 0, width = 400, height = 300;
+        string searchText = "12";
+        string colorFormat = "ffffff-000000";
+        double similarity = 0.8;
+
+        var capturedScreen = new Mat(height, width, MatType.CV_8UC3);
+        var processedImage = new Mat(height, width, MatType.CV_8UC1);
+        var char1Position = new Point(100, 150);
+        var char2Position = new Point(112, 150); // 假设字符宽度为12
+
+        _mockScreenCapture
+            .Setup(s => s.CaptureRegion(x, y, width, height))
+            .Returns(capturedScreen);
+
+        _mockImageProcessor
+            .Setup(x => x.BinarizeByColor(It.IsAny<Mat>(), colorFormat))
+            .Returns(processedImage);
+
+        // 模拟找到第一个字符
+        _mockImageProcessor
+            .Setup(x => x.FindTemplate(processedImage, _mockFontLibrary['1'], similarity))
+            .Returns(char1Position);
+
+        _mockFontRepository
+            .Setup(x => x.LoadFontAsync("test.json"))
+            .ReturnsAsync(_mockFontLibrary);
+
+        await _service.LoadFontAsync("test.json");
+
+        // 模拟找到第二个字符
+        _mockImageProcessor
+            .Setup(x => x.FindTemplate(It.IsAny<Mat>(), _mockFontLibrary['2'], similarity))
+            .Returns(char2Position);
+
+        // Act
+        var result = await _service.FindTextAsync(x, y, width, height, searchText, colorFormat, similarity);
+
+        // Assert
+        result.Should().NotBeNull();
+        result.X.Should().Be(char1Position.X);
+        result.Y.Should().Be(char1Position.Y);
+        result.IsFound.Should().BeTrue();
+        result.SearchedText.Should().Be(searchText);
+    }
+
+    [Fact]
+    public async Task FindTextAsync_MultipleOptions_ReturnsFirstMatch()
+    {
+        // Arrange
+        int x = 0, y = 0, width = 400, height = 300;
+        string searchText = "1|2|0"; // 多个选项，用|分隔
+        string colorFormat = "ffffff-000000";
+        double similarity = 0.8;
+
+        var capturedScreen = new Mat(height, width, MatType.CV_8UC3);
+        var processedImage = new Mat(height, width, MatType.CV_8UC1);
+        var expectedPosition = new Point(100, 150);
+
+        _mockScreenCapture
+            .Setup(s => s.CaptureRegion(x, y, width, height))
+            .Returns(capturedScreen);
+
+        _mockImageProcessor
+            .Setup(x => x.BinarizeByColor(It.IsAny<Mat>(), colorFormat))
+            .Returns(processedImage);
+
+        // 模拟第一个选项"1"找不到
+        _mockImageProcessor
+            .Setup(x => x.FindTemplate(processedImage, _mockFontLibrary['1'], similarity))
+            .Returns(new Point(-1, -1));
+
+        _mockFontRepository
+            .Setup(x => x.LoadFontAsync("test.json"))
+            .ReturnsAsync(_mockFontLibrary);
+
+        await _service.LoadFontAsync("test.json");
+
+        // 模拟第二个选项"2"找到了
+        _mockImageProcessor
+            .Setup(x => x.FindTemplate(processedImage, _mockFontLibrary['2'], similarity))
+            .Returns(expectedPosition);
+
+        // Act
+        var result = await _service.FindTextAsync(x, y, width, height, searchText, colorFormat, similarity);
+
+        // Assert
+        result.Should().NotBeNull();
+        result.X.Should().Be(expectedPosition.X);
+        result.Y.Should().Be(expectedPosition.Y);
+        result.IsFound.Should().BeTrue();
+        result.SearchedText.Should().Be("2");
+    }
+
+    [Fact]
+    public async Task FindTextAsync_TextNotFound_ReturnsNotFoundResult()
+    {
+        // Arrange
+        int x = 0, y = 0, width = 400, height = 300;
+        string searchText = "9"; // 字库中不存在的字符
+        string colorFormat = "ffffff-000000";
+        double similarity = 0.8;
+
+        var capturedScreen = new Mat(height, width, MatType.CV_8UC3);
+        var processedImage = new Mat(height, width, MatType.CV_8UC1);
+
+        _mockScreenCapture
+            .Setup(s => s.CaptureRegion(x, y, width, height))
+            .Returns(capturedScreen);
+
+        _mockImageProcessor
+            .Setup(x => x.BinarizeByColor(It.IsAny<Mat>(), colorFormat))
+            .Returns(processedImage);
+
+        _mockFontRepository
+            .Setup(x => x.LoadFontAsync("test.json"))
+            .ReturnsAsync(_mockFontLibrary);
+
+        await _service.LoadFontAsync("test.json");
+
+        // Act
+        var result = await _service.FindTextAsync(x, y, width, height, searchText, colorFormat, similarity);
+
+        // Assert
+        result.Should().NotBeNull();
+        result.X.Should().Be(-1);
+        result.Y.Should().Be(-1);
+        result.IsFound.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task LoadFontAsync_ValidPath_ReturnsTrue()
+    {
+        // Arrange
+        string fontPath = "valid_font.json";
+        _mockFontRepository
+            .Setup(x => x.LoadFontAsync(fontPath))
+            .ReturnsAsync(_mockFontLibrary);
+
+        // Act
+        var result = await _service.LoadFontAsync(fontPath);
+
+        // Assert
+        result.Should().BeTrue();
+        _service.IsFontLoaded.Should().BeTrue();
+        _mockFontRepository.Verify(x => x.LoadFontAsync(fontPath), Times.Once);
+    }
+
+    [Fact]
+    public async Task LoadFontAsync_InvalidPath_ReturnsFalse()
+    {
+        // Arrange
+        string fontPath = "invalid_font.json";
+        _mockFontRepository
+            .Setup(x => x.LoadFontAsync(fontPath))
+            .ThrowsAsync(new FileNotFoundException());
+
+        // Act
+        var result = await _service.LoadFontAsync(fontPath);
+
+        // Assert
+        result.Should().BeFalse();
+        _service.IsFontLoaded.Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData("", "ffffff-000000", 0.8)]
+    [InlineData("test", "", 0.8)]
+    [InlineData("test", "ffffff-000000", -0.1)]
+    [InlineData("test", "ffffff-000000", 1.1)]
+    public async Task FindTextAsync_InvalidParameters_ThrowsArgumentException(
+        string searchText, string colorFormat, double similarity)
+    {
+        // Arrange & Act & Assert
+        await Assert.ThrowsAsync<ArgumentException>(
+            () => _service.FindTextAsync(0, 0, 100, 100, searchText, colorFormat, similarity));
+    }
+
+    public void Dispose()
+    {
+        _service?.Dispose();
+        foreach (var mat in _mockFontLibrary.Values)
+        {
+            mat?.Dispose();
+        }
+    }
+}

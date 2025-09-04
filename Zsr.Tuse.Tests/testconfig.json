@@ -1,0 +1,40 @@
+{
+  "ImageProcessing": {
+    "DefaultSimilarity": 0.8,
+    "ColorTolerance": 30,
+    "MaxSearchTime": 5000,
+    "DefaultImageSize": {
+      "Width": 100,
+      "Height": 100
+    }
+  },
+  "Performance": {
+    "MaxProcessingTime": 5000,
+    "MaxMemoryUsage": 50,
+    "BenchmarkIterations": 10,
+    "MaxResponseTime": {
+      "ScreenCapture": 100,
+      "TextSearchSmall": 500,
+      "TextSearchLarge": 5000
+    },
+    "MaxMemoryUsageBytes": 209715200
+  },
+  "TestData": {
+    "CreateMissingTestImages": true,
+    "ValidateTestData": true,
+    "CleanupTempFiles": true,
+    "AutoGenerateFonts": true,
+    "FontGenerationEnabled": true
+  },
+  "Accuracy": {
+    "MinRecognitionAccuracy": 0.85,
+    "StandardTextAccuracy": 0.95,
+    "EdgeCaseAccuracy": 0.70,
+    "RealWorldAccuracy": 0.80
+  },
+  "Logging": {
+    "EnableDebugOutput": false,
+    "SaveTestImages": true,
+    "LogPerformanceMetrics": true
+  }
+}
