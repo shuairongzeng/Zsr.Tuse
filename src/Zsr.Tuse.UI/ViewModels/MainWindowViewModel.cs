@@ -9,6 +9,7 @@ namespace Zsr.Tuse.UI.ViewModels;
 public partial class MainWindowViewModel : ViewModelBase
 {
     private readonly IDialogService _dialogService;
+    private readonly IThemeService _themeService;
     private readonly Func<ScreenCaptureViewModel>? _screenCaptureViewModelFactory;
     private readonly Func<FontBuilderViewModel>? _fontBuilderViewModelFactory;
     private readonly Func<TextSearchViewModel>? _textSearchViewModelFactory;
@@ -46,16 +47,19 @@ public partial class MainWindowViewModel : ViewModelBase
     public ICommand SaveConfigCommand { get; }
     public ICommand AboutCommand { get; }
     public ICommand SettingsCommand { get; }
+    public ICommand ToggleThemeCommand { get; }
 
     // Constructor for dependency injection
     public MainWindowViewModel(
         IDialogService dialogService,
+        IThemeService themeService,
         Func<ScreenCaptureViewModel> screenCaptureViewModelFactory,
         Func<FontBuilderViewModel> fontBuilderViewModelFactory,
         Func<TextSearchViewModel> textSearchViewModelFactory,
         Func<ColorPickerViewModel> colorPickerViewModelFactory)
     {
         _dialogService = dialogService;
+        _themeService = themeService;
         _screenCaptureViewModelFactory = screenCaptureViewModelFactory;
         _fontBuilderViewModelFactory = fontBuilderViewModelFactory;
         _textSearchViewModelFactory = textSearchViewModelFactory;
@@ -81,6 +85,7 @@ public partial class MainWindowViewModel : ViewModelBase
         SaveConfigCommand = new AsyncRelayCommand(SaveConfigAsync);
         AboutCommand = new AsyncRelayCommand(ShowAboutAsync);
         SettingsCommand = new RelayCommand(SwitchToSettings);
+        ToggleThemeCommand = new RelayCommand(ToggleTheme);
 
         // Set default view
         CurrentView = _screenCaptureViewModelFactory();
@@ -221,6 +226,12 @@ public partial class MainWindowViewModel : ViewModelBase
     {
         await _dialogService.ShowMessageAsync("关于", "Zsr.Tuse 屏幕自动化工具\n版本: 1.0.0");
         StatusText = "显示关于信息";
+    }
+
+    private void ToggleTheme()
+    {
+        _themeService?.SetTheme(!_themeService.IsDarkTheme);
+        StatusText = _themeService?.IsDarkTheme == true ? "已切换到深色主题" : "已切换到浅色主题";
     }
 
     protected override void Dispose(bool disposing)

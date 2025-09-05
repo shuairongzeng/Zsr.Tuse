@@ -1,11 +1,13 @@
-<Window x:Class="Zsr.Tuse.UI.Dialogs.RegionSelectorDialog"
+<hc:BlurWindow x:Class="Zsr.Tuse.UI.Dialogs.RegionSelectorDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:hc="https://handyorg.github.io/handycontrol"
         WindowStyle="None"
         AllowsTransparency="True"
         WindowState="Maximized"
         Topmost="True"
         ShowInTaskbar="False"
+
         Background="#80000000"
         Cursor="Cross"
         KeyDown="OnKeyDown"
@@ -21,25 +23,32 @@
                    Fill="Transparent"
                    Visibility="Collapsed"/>
         
-        <!-- 信息显示 -->
-        <Border Name="InfoPanel"
-                Background="#CC000000"
-                CornerRadius="5"
-                Padding="10"
+        <!-- 信息显示 - HandyControls版本 -->
+        <hc:Card Name="InfoPanel"
+                Effect="{StaticResource EffectShadow1}"
                 HorizontalAlignment="Left"
                 VerticalAlignment="Top"
-                Margin="10"
+                Margin="12"
                 Visibility="Collapsed">
-            <StackPanel>
-                <TextBlock Name="CoordinateText"
-                          Foreground="White"
-                          FontFamily="Consolas"
-                          FontSize="12"/>
-                <TextBlock Text="拖拽选择区域 | ESC 取消 | Enter 确认"
-                          Foreground="LightGray"
-                          FontSize="10"
-                          Margin="0,5,0,0"/>
-            </StackPanel>
-        </Border>
+            <Border Background="#CC000000" 
+                    CornerRadius="8"
+                    Padding="16">
+                <StackPanel>
+                    <TextBlock Name="CoordinateText" 
+                              Foreground="White"
+                              FontFamily="Consolas"
+                              FontSize="12"
+                              FontWeight="Medium"/>
+                    <Rectangle Height="1" 
+                              Fill="Gray" 
+                              Opacity="0.3" 
+                              Margin="0,8"/>
+                    <TextBlock Text="拖拽选择区域 | ESC 取消 | Enter 确认"
+                              Foreground="#CCCCCC"
+                              FontSize="11"
+                              Opacity="0.8"/>
+                </StackPanel>
+            </Border>
+        </hc:Card>
     </Grid>
-</Window>
+</hc:BlurWindow>

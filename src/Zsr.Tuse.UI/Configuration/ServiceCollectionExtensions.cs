@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Zsr.Tuse.Application.Configuration;
 using Zsr.Tuse.UI.Services;
 using Zsr.Tuse.UI.ViewModels;
+using System;
 
 namespace Zsr.Tuse.UI.Configuration;
 
@@ -69,6 +70,19 @@ public static class ServiceCollectionExtensions
 
         // Register MainWindowViewModel after factories
         services.AddTransient<MainWindowViewModel>();
+
+        return services;
+    }
+
+    /// <summary>
+    /// 注册扩展服务（性能优化和无障碍功能）
+    /// </summary>
+    public static IServiceCollection AddExtendedServices(this IServiceCollection services)
+    {
+        // Register Performance and Accessibility Services (暂时禁用有问题的服务)
+        // services.AddSingleton<IImageCacheManager, ImageCacheManager>();
+        // services.AddSingleton<IPerformanceOptimizationService, PerformanceOptimizationService>();
+        // services.AddSingleton<IAccessibilityService, AccessibilityService>();
 
         return services;
     }

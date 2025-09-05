@@ -47,7 +47,13 @@ public class WindowsScreenCaptureService : IScreenCapture
     public Mat CaptureFullScreen()
     {
         // 获取主屏幕尺寸
-        var bounds = System.Windows.Forms.Screen.PrimaryScreen.Bounds;
+        var primaryScreen = System.Windows.Forms.Screen.PrimaryScreen;
+        if (primaryScreen == null)
+        {
+            throw new InvalidOperationException("无法获取主屏幕信息");
+        }
+        
+        var bounds = primaryScreen.Bounds;
         return CaptureRegion(0, 0, bounds.Width, bounds.Height);
     }
 

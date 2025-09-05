@@ -1,14 +1,16 @@
-using MaterialDesignThemes.Wpf;
+using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Media;
+using HandyControl.Themes;
+using System.Diagnostics;
 
 namespace Zsr.Tuse.UI.Services;
 
 public class ThemeService : IThemeService
 {
     private bool _isDarkTheme = false;
-    private readonly PaletteHelper _paletteHelper;
     private readonly IConfigurationService _configService;
+    private readonly Stopwatch _themeChangeStopwatch = new Stopwatch();
 
     public bool IsDarkTheme 
     { 
@@ -28,7 +30,6 @@ public class ThemeService : IThemeService
     public ThemeService(IConfigurationService configService)
     {
         _configService = configService;
-        _paletteHelper = new PaletteHelper();
         
         // 初始化时加载保存的主题设置
         IsDarkTheme = _configService.GetValue("UI.EnableDarkTheme", false);
@@ -37,17 +38,15 @@ public class ThemeService : IThemeService
 
     public void SetTheme(bool isDarkTheme)
     {
+        _themeChangeStopwatch.Restart();
+        
         try
         {
             System.Windows.Application.Current.Dispatcher.Invoke(() =>
             {
-                var theme = _paletteHelper.GetTheme();
-                
-                // Set base theme
-                theme.SetBaseTheme(isDarkTheme ? BaseTheme.Dark : BaseTheme.Light);
-                
-                // Apply the theme
-                _paletteHelper.SetTheme(theme);
+                // Use HandyControls ThemeManager API
+                ThemeManager.Current.ApplicationTheme = 
+                    isDarkTheme ? ApplicationTheme.Dark : ApplicationTheme.Light;
 
                 // Update custom color resources
                 UpdateCustomColorResources(isDarkTheme);
@@ -60,6 +59,11 @@ public class ThemeService : IThemeService
         {
             // In a real application, you might want to log this error
             System.Diagnostics.Debug.WriteLine($"Failed to set theme: {ex.Message}");
+        }
+        finally
+        {
+            _themeChangeStopwatch.Stop();
+            Debug.WriteLine($"Theme change took: {_themeChangeStopwatch.ElapsedMilliseconds}ms");
         }
     }
 

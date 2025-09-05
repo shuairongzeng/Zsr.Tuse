@@ -3,10 +3,11 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using HandyControl.Controls;
 
 namespace Zsr.Tuse.UI.Dialogs;
 
-public partial class RegionSelectorDialog : Window
+public partial class RegionSelectorDialog : BlurWindow
 {
     private bool _isSelecting;
     private System.Windows.Point _startPoint;
@@ -97,7 +98,7 @@ public partial class RegionSelectorDialog : Window
         _startPoint = startPoint;
         
         SelectionRectangle.Visibility = Visibility.Visible;
-        var infoPanel = (Border)FindName("InfoPanel");
+        var infoPanel = (Card)FindName("InfoPanel");
         if (infoPanel != null) infoPanel.Visibility = Visibility.Visible;
         
         UpdateSelection(startPoint);
